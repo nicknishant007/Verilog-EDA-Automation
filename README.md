@@ -1,201 +1,155 @@
-# Verilog EDA Automation Framework
 
-> A professional Python automation framework for VLSI RTL design projects. Wraps `iverilog` + `vvp` with compile, simulate, parse, report, watch, and Vivado parsing — all from a single CLI command.
+# EDA Workflow Automation and RTL Validation Framework
 
----
+A Python-based Electronic Design Automation (EDA) framework for automating RTL compilation, functional simulation, regression testing, and synthesis report analysis.
 
-## Collaborators
+The project focuses on reducing manual intervention in hardware validation through configurable workflows, automated test execution, and structured reporting.
 
-| Role                                    | Contributor       |
-|-----------------------------------------|-------------------|
-| Framework design and implementation     | Sujeet Kona       |
-| RTL project integration and module registry | Abhi Chandra B |
+## Features
 
----
+- Automated RTL compilation and simulation using Icarus Verilog and VVP.
+- Configuration-driven module registry with source dependency management.
+- Automated functional validation and regression testing.
+- Simulation output parsing and failure detection.
+- HTML and JSON-based validation reports.
+- Automatic simulation on RTL source file modifications.
+- Vivado synthesis and timing report analysis.
+- Centralized execution logging and CI/CD integration.
 
-## Used In
+## Technology Stack
 
-Part of an 8-repository VLSI portfolio building toward a 16-bit pipelined RISC processor from scratch.
+- Programming: Python, Verilog
+- EDA Tools: Icarus Verilog, VVP, Vivado
+- Environment: Linux, Unix, WSL
+- Automation: Python subprocess, Watchdog
+- Reporting: JSON, HTML
+- Version Control: Git, GitHub
 
-**VLSI Portfolio:** [github.com/abhichandra586](https://github.com/abhichandra586)
+## EDA Workflow
 
----
-
-## What It Does
-
+```text
+RTL Design and Testbench
+          |
+          v
+Module Registry and Configuration
+          |
+          v
+RTL Compilation
+          |
+          v
+Functional Simulation
+          |
+          v
+Regression Testing and Validation
+          |
+          v
+Result Parsing and Error Detection
+          |
+          v
+Reports and Execution Logs
 ```
-Your Verilog files
-        ↓
-  automate.py       ← single CLI entry point
-        ↓
-   runner.py        ← compiles with iverilog, simulates with vvp
-        ↓
-   parser.py        ← extracts PASS/FAIL counts from terminal output
-        ↓
-  reporter.py       ← generates HTML dashboard + JSON report
-```
-
----
 
 ## Project Structure
 
-```
+```text
 verilog-eda-automation/
-├── automate.py         # CLI entry point
-├── modules.py          # Module registry — only file to edit for new RTL
-├── parser.py           # SimulationParser — regex to structured data
-├── reporter.py         # JsonReporter + HtmlReporter
-├── runner.py           # RegressionRunner — iverilog + vvp
-├── watcher.py          # VerilogWatcher — watchdog file monitor
-├── vivado.py           # VivadoParser — utilization + timing reports
-├── requirements.txt    # Python dependencies
+├── automate.py       # CLI and workflow management
+├── modules.py        # RTL module configuration
+├── runner.py         # Compilation and simulation
+├── parser.py         # Simulation result parsing
+├── reporter.py       # Validation report generation
+├── watcher.py        # Source file monitoring
+├── vivado.py         # Synthesis report analysis
+├── requirements.txt
 └── README.md
 ```
 
----
+## Installation
 
-## Prerequisites
+Install the required EDA tools:
 
 ```bash
-# Verilog simulator
-sudo apt install iverilog       # Ubuntu / WSL
-brew install icarus-verilog     # macOS
-
-# Python file watcher
-pip install watchdog
+sudo apt update
+sudo apt install iverilog
 ```
 
----
+Install Python dependencies:
+
+```bash
+pip install -r requirements.txt
+```
 
 ## Usage
 
-### Run a single module
+### Run an Individual RTL Module
 
 ```bash
-python automate.py --root /path/to/vlsi-repo run --module alu_16bit
+python automate.py --root . run --module alu_16bit
 ```
 
-### Run all registered modules
-
-```bash
-python automate.py --root /path/to/vlsi-repo run --all
-```
-
-### Run by tag
-
-```bash
-python automate.py --root /path/to/vlsi-repo run --tag combinational
-```
-
-### Watch mode — auto-reruns on every file save
-
-```bash
-python automate.py --root /path/to/vlsi-repo watch
-```
-
-### Parse Vivado synthesis reports
-
-```bash
-python automate.py vivado \
-  --util reports/utilization.txt \
-  --timing reports/timing.txt \
-  --clock-period 10.0
-```
-
-### List all registered modules
-
-```bash
-python automate.py list
-```
-
-### Validate all source files exist
-
-```bash
-python automate.py --root /path/to/vlsi-repo validate
-```
-
-### CI integration — non-zero exit code on failure
+### Execute Regression Tests
 
 ```bash
 python automate.py --root . run --all
-echo $?   # 0 = all pass, 1 = any failure
 ```
 
----
+### Run Modules by Category
 
-## Adding a New Module
-
-Edit `modules.py` only — no framework code changes needed:
-
-```python
-"counter_bcd": {
-    "src": [
-        "src/counter_bcd.v",
-    ],
-    "tb": "src/tb/counter_bcd_tb.v",
-    "description": "BCD counter — wraps at 9",
-    "tags": ["sequential", "counter"],
-},
+```bash
+python automate.py --root . run --tag combinational
 ```
 
-For modules with dependencies, list source files in strict dependency order:
+### Enable Automatic Simulation
 
-```python
-"alu_16bit": {
-    "src": [
-        "src/half_adder.v",
-        "src/full_adder.v",
-        "src/addsub_16bit.v",
-        "src/alu_16bit.v",
-    ],
-    "tb": "src/tb/alu_16bit_tb.v",
-    "description": "16-bit ALU supporting arithmetic and logic operations",
-    "tags": ["combinational", "alu", "16bit"],
-},
+```bash
+python automate.py --root . watch
 ```
 
----
+### Analyze Synthesis Reports
 
-## Testbench Output Format
-
-The parser expects this summary line from your testbenches:
-
-```verilog
-$display("Results: PASS=%0d FAIL=%0d", pass_count, fail_count);
+```bash
+python automate.py vivado \
+    --util reports/utilization.txt \
+    --timing reports/timing.txt \
+    --clock-period 10.0
 ```
 
-Individual failures should use the `FAIL:` prefix:
+## Validation and Reporting
 
-```verilog
-$display("FAIL: test_add expected %h got %h", expected, actual);
-```
+The framework processes simulation outputs to identify successful and failed test cases. Generated reports provide structured information for debugging and continuous integration.
 
----
+| Output | Description |
+|---|---|
+| Regression HTML Report | Test results and execution logs |
+| JSON Results | Structured validation data |
+| Vivado Summary | Resource utilization and timing metrics |
+| Execution Logs | Timestamped workflow information |
 
-## Reports Generated
+## Development Roadmap
 
-| File                              | Description                                          |
-|-----------------------------------|------------------------------------------------------|
-| `reports/regression_report.html`  | Dark-theme dashboard with expandable logs            |
-| `reports/regression_results.json` | Structured data for CI/CD pipelines                  |
-| `reports/vivado_summary.json`     | LUT / FF / BRAM / DSP / WNS / Fmax metrics          |
-| `logs/eda_automation.log`         | Full timestamped log                                 |
+### Parallel EDA Workloads
 
-### Sample HTML Report
+- Concurrent execution of independent RTL validation jobs using Python Asyncio.
+- Configurable worker pools and concurrency limits.
+- Execution timeouts, job status tracking, and failure recovery.
 
-The file `sample_regression_report.html` in this repo shows an example dashboard output. Open it in any browser to preview the report format.
+### Memory Design and Validation
 
----
+- Parameterized SRAM memory modules.
+- Automated read and write operation validation.
+- Regression testing across different memory widths and depths.
+- Boundary condition and data integrity testing.
 
-## Tools Used
+### Synthesis Automation
 
-| Tool           | Purpose                                                   |
-|----------------|-----------------------------------------------------------|
-| Python 3.12    | Framework language                                        |
-| Icarus Verilog | Verilog compilation and simulation                        |
-| watchdog       | File system monitoring for watch mode                     |
-| Vivado         | FPGA synthesis report parsing (Repo 5+)                   |
+- Yosys integration for automated logic synthesis.
+- Tcl scripts for synthesis workflow configuration.
+- Bash scripts for environment setup and tool execution.
+- Automated extraction of synthesis statistics.
 
----
+### Software Testing
 
-Built to support an 8-repository VLSI learning roadmap — from AND gate to 16-bit pipelined RISC processor.
+- Unit and integration testing using Pytest.
+- Workflow failure and error-handling tests.
+- Sequential versus parallel execution benchmarking.
+
